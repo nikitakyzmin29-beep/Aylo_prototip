@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SKYFRONT — Prototype 0.9 | Garland Studio</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#91c9ed;font-family:system-ui,Arial,sans-serif;touch-action:none}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 2px 5px #16334d}
+#brand{position:absolute;top:12px;left:14px;font-size:10px;letter-spacing:2px;font-weight:800}
+#title{position:absolute;top:28px;left:14px;font-size:20px;font-weight:900;letter-spacing:2px}
+#objective{position:absolute;top:61px;left:14px;max-width:65vw;padding:7px 10px;border:1px solid #ffffff70;border-radius:11px;background:#12334c66;font-size:11px}
+#stats{position:absolute;top:12px;right:12px;text-align:right;font-size:10px;line-height:1.55;background:#12334c66;border:1px solid #ffffff55;padding:7px 10px;border-radius:11px}
+#hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#12334c88;border:1px solid #ffffff66;border-radius:16px;padding:7px 10px;font-size:10px;white-space:nowrap}
+#controls{position:fixed;inset:0;pointer-events:none}
+#stick{position:absolute;left:18px;bottom:20px;width:112px;height:112px;border-radius:50%;border:2px solid #ffffff99;background:#173c586b;pointer-events:auto;touch-action:none}
+#nub{position:absolute;left:33px;top:33px;width:42px;height:42px;border-radius:50%;background:#ffffffcc;box-shadow:0 2px 10px #123}
+.action{position:absolute;right:20px;bottom:28px;width:70px;height:70px;border-radius:50%;border:2px solid #ffffffbb;background:#1b557ddd;color:white;font-size:12px;font-weight:900;pointer-events:auto;touch-action:none}
+#jump{right:25px;bottom:112px;background:#e9a43aee}
+#attack{right:25px;bottom:28px;background:#b84b55ee}
+#shopBtn{position:fixed;right:12px;top:118px;z-index:3;pointer-events:auto;border:1px solid #fff9;border-radius:12px;padding:9px 13px;background:#174c69eF;color:#fff;font-weight:900}
+#shopPanel{display:none;position:fixed;z-index:8;inset:0;background:#071a2bd9;place-items:center;color:white;padding:16px}
+#shopCard{width:min(92vw,390px);max-height:85vh;overflow:auto;background:#173650;border:1px solid #ffffff77;border-radius:20px;padding:18px;box-shadow:0 12px 45px #0008}
+.shopItem{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 0;padding:10px;border-radius:12px;background:#ffffff16}
+.shopItem button,#closeShop{border:0;border-radius:9px;padding:8px 11px;background:#ffd27c;color:#17324a;font-weight:900}
+#monsterInfo{position:fixed;left:50%;top:105px;transform:translateX(-50%);background:#632d39dd;color:white;border:1px solid #ffffff77;border-radius:10px;padding:6px 10px;font-size:11px;display:none}
+
+#start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#153c5c55,#10283c99);color:white;z-index:5}
+#panel{width:min(88vw,430px);padding:24px;border:1px solid #ffffff88;border-radius:22px;background:#102b42e8;text-align:center;box-shadow:0 18px 60px #10243b77}
+#panel h1{margin:0 0 4px;font-size:30px;letter-spacing:4px}.studio{color:#f5cf7a;letter-spacing:4px;font-size:11px;font-weight:800}
+#panel p{color:#e4f2ff;line-height:1.5;font-size:14px}
+#play{border:0;border-radius:14px;padding:13px 25px;color:#17324a;background:#ffd27c;font-weight:900;font-size:14px}
+#small{opacity:.65;font-size:10px;margin-top:12px}
+@media(min-width:900px){#hint{white-space:normal;max-width:70vw;text-align:center}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="hud">
+ <div id="brand">GARLAND STUDIO PRESENTS</div><div id="title">SKYFRONT</div>
+ <div id="objective">Цель: исследуй острова, открывай сундуки и собирай кристаллы</div>
+ <div id="stats">ОСТРОВ <span id="islandNo">01</span> / 05<br>КРИСТАЛЛЫ: <span id="crystals">0</span><br>МЕЧ: <span id="weaponName">нет</span><br><span id="state">ГОТОВ</span></div>
+
+ <div id="hint">Джойстик — движение · Свайп — камера · Прыжок · УДАР — меч</div>
+</div>
+<div id="controls">
+ <div id="stick"><div id="nub"></div></div>
+ <button class="action" id="jump">ПРЫЖОК</button>
+ <button class="action" id="attack">УДАР</button>
+ <button id="shopBtn">⚔ МАГАЗИН</button>
+ <div id="monsterInfo"></div>
+
+</div>
+<div id="shopPanel"><div id="shopCard">
+ <h2 style="margin:0 0 6px">⚔ Лавка оружейника</h2>
+ <p style="margin:0 0 10px">Покупай мечи за кристаллы. Более сильные мечи помогут справиться с монстрами дальних островов.</p>
+ <div id="shopBalance" style="font-weight:900;color:#8fe8ff"></div>
+ <div id="shopItems"></div>
+ <button id="closeShop">ЗАКРЫТЬ</button>
+</div></div>
+<div id="start"><div id="panel"><div class="studio">GARLAND STUDIO</div><h1>SKYFRONT</h1><p>Прототип 0.6<br>Исследуй парящие острова, переходи по подвесным мостам между пятью островами и открывай сундуки с кристаллами.</p><button id="play">НАЧАТЬ ПРИКЛЮЧЕНИЕ</button><div id="small">Мобильное управление • Свайп камеры • JavaScript + Three.js</div></div></div>
+<script type="module">
+import * as THREE from 'three';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c9ed);scene.fog=new THREE.Fog(0x91c9ed,38,115);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,200);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdff4ff,0x617b53,2));
+const sun=new THREE.DirectionalLight(0xfff0d2,2.4);sun.position.set(-8,16,8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-40;scene.add(sun);
+const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const grass=mat(0x68b957),grass2=mat(0x83ce65),earth=mat(0x806044),rock=mat(0x687b82),wood=mat(0x8c5a35),leaf=mat(0x287f50),leaf2=mat(0x4ca85c),stone=mat(0x9caeb2);
+function makeIsland(x,z,scale=1,treePositions=[]){
+ const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
+ const cap=new THREE.Mesh(new THREE.CylinderGeometry(8.2,7.1,1.3,9),grass);cap.castShadow=true;cap.receiveShadow=true;g.add(cap);
+ const soil=new THREE.Mesh(new THREE.CylinderGeometry(7.5,4,4,9),earth);soil.position.y=-2.35;soil.castShadow=true;soil.receiveShadow=true;g.add(soil);
+ const tip=new THREE.Mesh(new THREE.ConeGeometry(4.05,3.8,9),rock);tip.position.y=-5.9;tip.castShadow=true;g.add(tip);
+ for(let i=0;i<14;i++){const a=i/14*Math.PI*2,r=5.8+Math.random();const b=new THREE.Mesh(new THREE.DodecahedronGeometry(.6+Math.random()*.6),rock);b.position.set(Math.cos(a)*r,-2.5-Math.random()*2,Math.sin(a)*r);b.rotation.set(Math.random(),Math.random(),Math.random());b.castShadow=true;g.add(b);}
+ for(let i=0;i<18;i++){const a=Math.random()*Math.PI*2,r=Math.random()*6.4,p=new THREE.Mesh(new THREE.SphereGeometry(.5+Math.random()*.7,9,6),i%3?grass2:grass);p.scale.y=.12;p.position.set(Math.cos(a)*r,.66,Math.sin(a)*r);g.add(p);}
+ function tree(tx,tz,s){const t=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*s,.2*s,1.5*s,7),wood);trunk.position.y=.75*s;trunk.castShadow=true;t.add(trunk);for(let j=0;j<3;j++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((.72-j*.08)*s,1),j===1?leaf2:leaf);crown.position.set((j%2-.5)*.25*s,(1.55+j*.42)*s,((j+1)%2-.5)*.2*s);crown.castShadow=true;t.add(crown);}t.position.set(tx,.65,tz);g.add(t);}
+ treePositions.forEach(v=>tree(...v));return g;
+}
+const island1=makeIsland(0,0,1,[[-4,-2,1.1],[-5,2,.8],[3,-4,1.15],[5,1,.85],[1,4,.9],[-1,-5,.7]]);
+const island2=makeIsland(0,-31,.82,[[-3,-1,1],[2,2,.9],[3,-3,.8]]);
+// More floating islands are visible in the distance and hint at the larger adventure.
+const island3=makeIsland(22,-15,.62,[[-2,0,.9],[2,-1,.75]]);
+const island4=makeIsland(-22,-29,.68,[[-2,-1,.9],[2,1,.8]]);
+const island5=makeIsland(15,-53,.72,[[-2,0,1],[2,1,.85]]);
+// Network of detailed suspension bridges connecting all five floating islands.
+const bridgePaths=[];
+function makeBridge(from,to){
+ const dx=to.x-from.x,dz=to.z-from.z;
+ const full=Math.hypot(dx,dz),ux=dx/full,uz=dz/full;
+ const radiusA=from.radius,radiusB=to.radius;
+ const start={x:from.x+ux*radiusA,z:from.z+uz*radiusA};
+ const finish={x:to.x-ux*radiusB,z:to.z-uz*radiusB};
+ const vx=finish.x-start.x,vz=finish.z-start.z;
+ const length=Math.hypot(vx,vz),nx=-vz/length,nz=vx/length;
+ const yaw=Math.atan2(vx,vz),count=Math.max(12,Math.floor(length/.82));
+ const group=new THREE.Group();scene.add(group);
+ const plankMat=mat(0x9a6840,.72),edgeMat=mat(0x62432e,.9);
+ const ropeMat=new THREE.MeshStandardMaterial({color:0x493326,roughness:.95});
+ const goldMat=new THREE.MeshStandardMaterial({color:0xe9b95d,metalness:.55,roughness:.35});
+ // Dark structural beams beneath the walking deck.
+ for(const side of [-1,1]){
+  const beam=new THREE.Mesh(new THREE.BoxGeometry(.16,.22,length+.6),edgeMat);
+  beam.position.set(start.x+vx/2+nx*side*.92,.40,start.z+vz/2+nz*side*.92);
+  beam.rotation.y=yaw;beam.castShadow=true;beam.receiveShadow=true;group.add(beam);
+ }
+ for(let i=0;i<count;i++){
+  const t=(i+.5)/count,x=start.x+vx*t,z=start.z+vz*t;
+  const board=new THREE.Mesh(new THREE.BoxGeometry(2.05,.18,.72),plankMat);
+  board.position.set(x,.60,z);board.rotation.y=yaw;
+  board.castShadow=true;board.receiveShadow=true;group.add(board);
+  // Small metal bolts at the outer corners.
+  for(const side of [-1,1]){
+   const bolt=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),goldMat);
+   bolt.position.set(x+nx*side*.82,.705,z+nz*side*.82);group.add(bolt);
+  }
+ }
+ // Side ropes, vertical hangers, carved posts and warm lanterns.
+ for(const side of [-1,1]){
+  const sx=start.x+nx*side*1.03,sz=start.z+nz*side*1.03;
+  const ex=finish.x+nx*side*1.03,ez=finish.z+nz*side*1.03;
+  const cable=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,length,9),ropeMat);
+  cable.position.set((sx+ex)/2,1.72,(sz+ez)/2);
+  cable.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3((ex-sx)/length,0,(ez-sz)/length));
+  cable.castShadow=true;group.add(cable);
+  for(let i=0;i<=count;i+=3){
+   const t=i/count,x=start.x+vx*t,z=start.z+vz*t;
+   const post=new THREE.Mesh(new THREE.CylinderGeometry(.085,.11,1.05,8),wood);
+   post.position.set(x+nx*side*.96,1.08,z+nz*side*.96);
+   post.castShadow=true;group.add(post);
+   const cap=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),goldMat);
+   cap.position.set(post.position.x,1.64,post.position.z);group.add(cap);
+  }
+  for(let i=2;i<count;i+=6){
+   const t=i/count,x=start.x+vx*t,z=start.z+vz*t;
+   const lantern=new THREE.Group();
+   const housing=new THREE.Mesh(new THREE.BoxGeometry(.22,.28,.22),goldMat);lantern.add(housing);
+   const glow=new THREE.PointLight(0xffc96b,.48,4);glow.position.y=-.12;lantern.add(glow);
+   lantern.position.set(x+nx*side*1.04,1.42,z+nz*side*1.04);group.add(lantern);
+  }
+ }
+ // A stone-and-wood landing platform at both ends.
+ for(const point of [start,finish]){
+  const pad=new THREE.Mesh(new THREE.BoxGeometry(2.5,.28,2.1),stone);
+  pad.position.set(point.x,.47,point.z);pad.rotation.y=yaw;pad.castShadow=true;pad.receiveShadow=true;group.add(pad);
+ }
+ bridgePaths.push({start,finish,width:1.28});
+}
+const islandDefs=[
+ {x:0,z:0,radius:7.15},
+ {x:0,z:-31,radius:5.85},
+ {x:22,z:-15,radius:4.45},
+ {x:-22,z:-29,radius:4.9},
+ {x:15,z:-53,radius:5.2}
+];
+// Main route plus side routes: players can choose different paths between islands.
+makeBridge(islandDefs[0],islandDefs[1]);
+makeBridge(islandDefs[0],islandDefs[2]);
+makeBridge(islandDefs[0],islandDefs[3]);
+makeBridge(islandDefs[1],islandDefs[3]);
+makeBridge(islandDefs[1],islandDefs[4]);
+const clouds=[];const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+for(let i=0;i<35;i++){const g=new THREE.Group();for(let j=0;j<4;j++){const c=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),cloudMat);c.scale.set(1.2+Math.random()*.7,.55+Math.random()*.35,.8+Math.random()*.5);c.position.set((j-1.5)*.9,Math.random()*.35,Math.random()*.5);g.add(c);}g.position.set((Math.random()-.5)*75,-15-Math.random()*5,-10-Math.random()*65);g.scale.setScalar(.8+Math.random()*1.4);scene.add(g);clouds.push(g);}
+const crystalMat=new THREE.MeshStandardMaterial({color:0x79e8ff,emissive:0x1689c2,emissiveIntensity:1.4,metalness:.2,roughness:.2}),crystals=[];
+// Стартовый остров оставлен без кристаллов.
+// Extra crystal clusters reward exploration on every island.
+[
+ {g:island2,n:6,offset:1.2},
+ {g:island3,n:5,offset:2.1},
+ {g:island4,n:6,offset:3.2},
+ {g:island5,n:7,offset:4.1}
+].forEach((set,si)=>{
+ for(let i=0;i<set.n;i++){
+  const a=i*2.399+set.offset,r=1.5+(i%3)*.72;
+  const c=new THREE.Mesh(new THREE.OctahedronGeometry(.31+si*.015),crystalMat);
+  c.position.set(Math.cos(a)*r,.95,Math.sin(a)*r);c.userData.baseY=.95;
+  set.g.add(c);crystals.push(c);
+ }
+});
+// Treasure chests: approach one to open it and receive a large crystal reward.
+const chestWood=mat(0x87502d),chestGold=new THREE.MeshStandardMaterial({color:0xf4c34f,metalness:.72,roughness:.28});
+function makeChest(parent,x,z){
+ const chest=new THREE.Group();chest.position.set(x,.72,z);parent.add(chest);
+ const base=new THREE.Mesh(new THREE.BoxGeometry(1.05,.68,.72),chestWood);base.position.y=.34;base.castShadow=true;base.receiveShadow=true;chest.add(base);
+ const lidPivot=new THREE.Group();lidPivot.position.set(0,.68,-.34);chest.add(lidPivot);
+ const lid=new THREE.Mesh(new THREE.BoxGeometry(1.05,.28,.72),chestWood);lid.position.set(0,.02,.34);lid.rotation.x=-.12;lid.castShadow=true;lidPivot.add(lid);
+ for(const xx of [-.38,.38]){
+  const band=new THREE.Mesh(new THREE.BoxGeometry(.12,.72,.76),chestGold);band.position.set(xx,.35,0);chest.add(band);
+  const lidBand=new THREE.Mesh(new THREE.BoxGeometry(.12,.3,.76),chestGold);lidBand.position.set(xx,.02,.34);lidPivot.add(lidBand);
+ }
+ const lock=new THREE.Mesh(new THREE.BoxGeometry(.2,.25,.08),chestGold);lock.position.set(0,.48,.39);chest.add(lock);
+ const glow=new THREE.PointLight(0x7deaff,0,4);glow.position.set(0,1.1,0);chest.add(glow);
+ chest.userData={lidPivot,glow,opened:false,worldX:0,worldZ:0};
+ return chest;
+}
+const chest2=makeChest(island2,-1.4,1.4);
+const treasureChests=[chest2];
+
+
+// Fantasy monsters: one guardian on each island, with rising difficulty.
+const monsterDefs=[
+ {name:'Лесной слизень',hp:3,speed:1.05,damage:1,color:0x78c96b,at:[2.7,2.4]},
+ {name:'Колючий страж',hp:5,speed:1.2,damage:1,color:0x8f9bce,at:[-2.2,-1.7]},
+ {name:'Пламенный зверёк',hp:7,speed:1.35,damage:2,color:0xf08a48,at:[1.8,-1.7]},
+ {name:'Ледяной големчик',hp:9,speed:1.1,damage:2,color:0x68c9e8,at:[-1.6,1.8]},
+ {name:'Древний хранитель',hp:13,speed:1.45,damage:3,color:0xb58be8,at:[1.8,1.5]}
+];
+const monsterList=[];
+function makeMonster(def,index){
+ const group=new THREE.Group(),bodyMat=mat(def.color,.55),darkMat=mat(0x263344);
+ const body=new THREE.Mesh(new THREE.SphereGeometry(.68,12,10),bodyMat);
+ body.scale.set(1,1.05,.9);body.position.y=.78;body.castShadow=true;group.add(body);
+ const belly=new THREE.Mesh(new THREE.SphereGeometry(.39,10,8),mat(0xe7e3d3));
+ belly.position.set(0,.63,.48);group.add(belly);
+ for(const side of [-1,1]){
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),darkMat);
+  eye.position.set(side*.23,1.03,.59);group.add(eye);
+  const horn=new THREE.Mesh(new THREE.ConeGeometry(.15,.38,7),mat(def.color));
+  horn.position.set(side*.38,1.38,.05);horn.rotation.z=side*-.35;group.add(horn);
+ }
+ const hpBack=new THREE.Mesh(new THREE.BoxGeometry(1.15,.12,.08),mat(0x452a35));
+ hpBack.position.set(0,1.72,.1);group.add(hpBack);
+ const hpFill=new THREE.Mesh(new THREE.BoxGeometry(1.08,.075,.09),mat(0x75df83));
+ hpFill.position.set(0,1.73,.15);group.add(hpFill);
+ const island=[island1,island2,island3,island4,island5][index];
+ group.position.set(def.at[0],.68,def.at[1]);island.add(group);
+ const world=new THREE.Vector3();group.getWorldPosition(world);
+ monsterList.push({group,def,index,hp:def.hp,maxHp:def.hp,alive:true,hpFill,world});
+}
+monsterDefs.slice(1).forEach((def,i)=>makeMonster(def,i+1));
+
+// Simple collectible swords. Stronger blades cost more crystals.
+const swordCatalog=[
+ {name:'Деревянный меч',price:0,power:1,color:0xb98551},
+ {name:'Кристальный меч',price:12,power:2,color:0x6deaff},
+ {name:'Огненный меч',price:28,power:3,color:0xff8745},
+ {name:'Меч древних',price:50,power:5,color:0xc39aff}
+];
+let ownedSwords=[0],equippedSword=0,playerHealth=10,lastAttack=0,lastMonsterHit=0;
+const swordGroup=new THREE.Group();swordGroup.position.set(.48,1.05,.12);swordGroup.rotation.z=-.45;swordGroup.visible=true;
+const swordBlade=new THREE.Mesh(new THREE.BoxGeometry(.13,.82,.055),mat(0xc9e3ed,.3));
+swordBlade.position.y=.48;swordGroup.add(swordBlade);
+const swordGuard=new THREE.Mesh(new THREE.BoxGeometry(.42,.09,.12),mat(0xd7ae58,.35));
+swordGuard.position.y=.08;swordGroup.add(swordGuard);
+const swordGrip=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.25,7),mat(0x573b2d));
+swordGrip.position.y=-.09;swordGroup.add(swordGrip);swordGroup.visible=true;
+
+const player=new THREE.Group();scene.add(player);const body=mat(0x315d88,.55),skin=mat(0xf0bd91),dark=mat(0x263344);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.62,4,8),body);torso.position.y=1.15;torso.castShadow=true;player.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),skin);head.position.y=1.82;player.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.28,10,8,0,Math.PI*2,0,Math.PI*.55),dark);hair.position.y=1.91;player.add(hair);
+const legL=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.48,3,7),dark);legL.position.set(-.17,.43,0);player.add(legL);const legR=legL.clone();legR.position.x=.17;player.add(legR);
+const armL=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,3,7),body);armL.position.set(-.42,1.18,0);player.add(armL);const armR=armL.clone();armR.position.x=.42;player.add(armR);player.add(swordGroup);
+swordBlade.material=mat(swordCatalog[0].color,.3);
+document.getElementById('weaponName').textContent=swordCatalog[0].name;
+player.position.set(0,.75,2.2);
+let started=false,yaw=0,pitch=THREE.MathUtils.degToRad(22),vy=0,grounded=true,moveX=0,moveZ=0,jumpQueued=false,crystalCount=0,onIsland2=false;
+const keys={}; // Keyboard intentionally unused: this build is mobile-control only.
+document.getElementById('play').onclick=()=>{started=true;document.getElementById('start').style.display='none';};
+function refreshShop(){
+ document.getElementById('shopBalance').textContent='Кристаллы: '+crystalCount;
+ document.getElementById('shopItems').innerHTML='';
+ swordCatalog.forEach((item,i)=>{
+  const row=document.createElement('div');row.className='shopItem';
+  const label=document.createElement('div');
+  label.innerHTML='<b>'+item.name+'</b><br><small>Сила: '+item.power+' · Цена: '+(item.price===0?'Бесплатно':item.price+' кристаллов')+'</small>';
+  const button=document.createElement('button');
+  const owned=ownedSwords.includes(i);
+  button.textContent=equippedSword===i?'ЭКИПИРОВАН':owned?'ВЫБРАТЬ':item.price===0?'ВЗЯТЬ':'КУПИТЬ';
+  button.disabled=equippedSword===i || (!owned && item.price>0 && crystalCount<item.price);
+  button.onclick=()=>{
+   if(!owned){
+    if(item.price>0 && crystalCount<item.price)return;
+    if(item.price>0)crystalCount-=item.price;
+    ownedSwords.push(i);
+   }
+   equippedSword=i;swordBlade.material=mat(item.color,.3);swordGroup.visible=true;document.getElementById('weaponName').textContent=item.name;
+   document.getElementById('crystals').textContent=crystalCount;
+   refreshShop();
+  };
+  row.append(label,button);document.getElementById('shopItems').append(row);
+ });
+}
+document.getElementById('shopBtn').onclick=()=>{refreshShop();document.getElementById('shopPanel').style.display='grid';};
+document.getElementById('closeShop').onclick=()=>document.getElementById('shopPanel').style.display='none';
+document.getElementById('attack').addEventListener('pointerdown',e=>{
+ e.preventDefault();
+ if(!started||equippedSword<0)return;
+ const now=performance.now();if(now-lastAttack<550)return;lastAttack=now;
+ const target=monsterList.filter(m=>m.alive).map(m=>({m,d:m.group.getWorldPosition(new THREE.Vector3()).distanceTo(player.position)})).sort((a,b)=>a.d-b.d)[0];
+ if(target&&target.d<2.8){
+  const m=target.m;m.hp=Math.max(0,m.hp-swordCatalog[equippedSword].power);
+  m.hpFill.scale.x=Math.max(.001,m.hp/m.maxHp);m.hpFill.position.x=-(1.08*(1-m.hp/m.maxHp))/2;
+  m.group.rotation.y+=.35;
+  if(m.hp<=0){m.alive=false;m.group.visible=false;crystalCount+=5+m.index*2;document.getElementById('crystals').textContent=crystalCount;document.getElementById('objective').textContent=m.def.name+' побеждён! Награда: '+(5+m.index*2)+' кристаллов.';}
+  else document.getElementById('objective').textContent=m.def.name+': осталось здоровья '+m.hp+'/'+m.maxHp;
+ }else{
+  document.getElementById('objective').textContent='Подойди ближе к монстру, чтобы достать мечом.';
+ }
+});
+
+document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jumpQueued=true;});
+const stick=document.getElementById('stick'),nub=document.getElementById('nub');let stickId=null,center=null;
+stick.addEventListener('pointerdown',e=>{e.preventDefault();stickId=e.pointerId;stick.setPointerCapture(stickId);const r=stick.getBoundingClientRect();center={x:r.left+r.width/2,y:r.top+r.height/2};moveStick(e);});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e);});
+function moveStick(e){const dx=e.clientX-center.x,dy=e.clientY-center.y,l=Math.hypot(dx,dy),k=Math.min(1,43/(l||1));moveX=dx*k/43;moveZ=dy*k/43;nub.style.transform=`translate(${moveX*37}px,${moveZ*37}px)`;}
+function releaseStick(e){if(e.pointerId===stickId){stickId=null;moveX=moveZ=0;nub.style.transform='';}}
+stick.addEventListener('pointerup',releaseStick);stick.addEventListener('pointercancel',releaseStick);
+// Drag anywhere on the right half to orbit the camera. The left joystick remains independent.
+let lookId=null,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.42){lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(lookId);}});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId===lookId&&started){yaw-=(e.clientX-lastX)*.006;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lastY)*.004,THREE.MathUtils.degToRad(10),THREE.MathUtils.degToRad(60));lastX=e.clientX;lastY=e.clientY;}});
+function releaseLook(e){if(e.pointerId===lookId)lookId=null;}renderer.domElement.addEventListener('pointerup',releaseLook);renderer.domElement.addEventListener('pointercancel',releaseLook);
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.035),t=clock.elapsedTime;
+ crystals.forEach((c,i)=>{c.position.y=c.userData.baseY+Math.sin(t*2+i)*.13;c.rotation.y+=dt*.7;});
+ treasureChests.forEach(ch=>{if(ch.userData.opened){ch.userData.glow.intensity=1.5+Math.sin(t*5)*.45;}});
+ monsterList.forEach(m=>{
+  if(!m.alive)return;
+  m.group.position.y=.68+Math.sin(t*2.4+m.index)*.08;
+  if(started){
+   const wp=m.group.getWorldPosition(new THREE.Vector3());
+   const dist=wp.distanceTo(player.position);
+   if(dist<7&&dist>1.45){
+    const toward=new THREE.Vector3(player.position.x-wp.x,0,player.position.z-wp.z).normalize();
+    const localDir=toward.applyAxisAngle(new THREE.Vector3(0,1,0),-m.group.parent.rotation.y);
+    m.group.position.x+=localDir.x*m.def.speed*dt;
+    m.group.position.z+=localDir.z*m.def.speed*dt;
+    m.group.rotation.y=Math.atan2(localDir.x,localDir.z);
+   }
+   if(dist<1.55&&t-lastMonsterHit>1.25){
+    lastMonsterHit=t;
+    playerHealth=Math.max(0,playerHealth-m.def.damage);
+    document.getElementById('state').textContent='ЗДОРОВЬЕ: '+playerHealth+'/10';
+    if(playerHealth===0){
+     playerHealth=10;player.position.set(0,.75,2.2);
+     document.getElementById('objective').textContent='Хранитель одолел тебя. Ты вернулся на стартовый остров.';
+    }
+   }
+  }
+ });
+
+ clouds.forEach((c,i)=>{c.position.x+=Math.sin(t*.12+i)*dt*.12;});
+ if(started){
+  let x=moveX,z=moveZ;const len=Math.hypot(x,z);if(len>1){x/=len;z/=len;}
+  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  const dir=forward.multiplyScalar(-z).add(right.multiplyScalar(x));
+  if(dir.lengthSq()>.001){dir.normalize();player.position.addScaledVector(dir,4.2*dt);player.rotation.y=Math.atan2(dir.x,dir.z);}
+  if(jumpQueued&&grounded){vy=6.8;grounded=false;}jumpQueued=false;vy-=17*dt;player.position.y+=vy*dt;
+  const px=player.position.x,pz=player.position.z;
+  const islandIndex=islandDefs.findIndex(is=>Math.hypot(px-is.x,pz-is.z)<is.radius);
+  const onBridge=bridgePaths.some(path=>{
+   const ax=path.start.x,az=path.start.z,bx=path.finish.x,bz=path.finish.z;
+   const dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz;
+   const t=THREE.MathUtils.clamp(((px-ax)*dx+(pz-az)*dz)/len2,0,1);
+   const qx=ax+t*dx,qz=az+t*dz;
+   return Math.hypot(px-qx,pz-qz)<path.width;
+  });
+  const safe=islandIndex!==-1||onBridge;
+  if(safe){
+   if(player.position.y<.75){player.position.y=.75;vy=0;grounded=true;}
+  }else if(player.position.y< -6){
+   player.position.set(0,.75,2.2);vy=0;grounded=true;
+   document.getElementById('objective').textContent='Ты сорвался с острова. Возвращаем на стартовый остров!';
+  }
+  if(islandIndex!==-1){
+   onIsland2=islandIndex===1;
+   document.getElementById('islandNo').textContent=String(islandIndex+1).padStart(2,'0');
+  }
+  const walking=dir.lengthSq()>.001,swing=walking?Math.sin(t*11)*.45:0;legL.rotation.x=swing;legR.rotation.x=-swing;armL.rotation.x=-swing*.65;armR.rotation.x=swing*.65;
+  // Easier pickup: use a generous horizontal radius and a forgiving height check.
+  // This avoids missing crystals when the character's feet and crystal mesh have different heights.
+  for(const c of crystals){
+   if(!c.visible)continue;
+   const crystalWorld=c.getWorldPosition(new THREE.Vector3());
+   const horizontalDistance=Math.hypot(px-crystalWorld.x,pz-crystalWorld.z);
+   const verticalDistance=Math.abs((player.position.y+0.9)-crystalWorld.y);
+   if(horizontalDistance<1.85&&verticalDistance<2.1){
+    c.visible=false;
+    crystalCount++;
+    document.getElementById('crystals').textContent=crystalCount;
+    if(document.getElementById('shopPanel').style.display==='grid')refreshShop();
+    document.getElementById('objective').textContent='+1 кристалл!';
+   }
+  }
+  treasureChests.forEach((ch,index)=>{
+   const wp=ch.getWorldPosition(new THREE.Vector3());
+   if(!ch.userData.opened&&Math.hypot(px-wp.x,pz-wp.z)<1.65){
+    ch.userData.opened=true;ch.userData.lidPivot.rotation.x=-1.05;ch.userData.glow.intensity=1.5;
+    crystalCount+=15;document.getElementById('crystals').textContent=crystalCount;
+    if(document.getElementById('shopPanel').style.display==='grid')refreshShop();
+    document.getElementById('objective').textContent='Сундук открыт! +15 кристаллов';
+   }
+  });
+  document.getElementById('state').textContent=onBridge?'НА МОСТУ':grounded?'НА ОСТРОВЕ':'В ПРЫЖКЕ';
+  const distance=player.position.distanceTo(new THREE.Vector3(0,.75,-31));if(!onIsland2&&pz< -5)document.getElementById('objective').textContent='Иди по узкому мосту к острову впереди · Осторожно с краёв';
+  const cameraDistance=8.2;camera.position.set(px+Math.sin(yaw)*cameraDistance,player.position.y+2.2+Math.sin(pitch)*7,pz+Math.cos(yaw)*cameraDistance);camera.lookAt(px,player.position.y+1.05,pz);
+ }
+ renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
+</body></html>
